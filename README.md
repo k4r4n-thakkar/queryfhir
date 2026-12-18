@@ -1,2 +1,24 @@
 # queryfhir
-Allow users to build their FHIR Queries
+
+Build a FHIR search in the browser: pick a test server or your own base URL, load its capability statement, fill in search parameters, and read the results as cards or JSON.
+
+Requirements live in [docs/SPEC.md](docs/SPEC.md). Update that document when behavior changes.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+Open the printed local URL. The dev server proxies FHIR requests through `/api/fhir`, so browser CORS does not block public servers. `npm run build` typechecks and writes `dist/`. `npm run preview` serves that build with the same proxy.
+
+The proxy is for local use. Do not put it on the public internet without an allowlist.
+
+## Preset servers
+
+- HAPI FHIR R4: `https://hapi.fhir.org/baseR4`
+- SMART Health IT R4: `https://r4.smarthealthit.org`
+- Firely Server R4: `https://server.fire.ly/r4`
+
+Use a FHIR base URL (the path that serves `/metadata`), not a vendor homepage.
