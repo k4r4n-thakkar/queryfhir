@@ -64,7 +64,7 @@ Acceptance:
 
 ### R3. Search parameters
 
-When a resource is selected, that resource's `searchParam` entries (deduped by name, sorted by name) go in a dropdown. The dropdown shows the parameter name only. On the same line: the dropdown, a value field, and **Add**. Choosing a parameter enables the value field and shows an example of that parameter's format as placeholder text. **Add** places the name and the typed value on the form. Each added row shows the parameter name, FHIR search type, documentation when the server sent it, a text input, and a remove control. The user repeats the line to include more than one parameter.
+When a resource is selected, that resource's `searchParam` entries (deduped by name, sorted by name) go in a dropdown. The dropdown shows the parameter name only. Until a parameter is chosen, that dropdown is the only control on the line: the value field and **Add** are not rendered. Choosing a parameter shows them on the same line. The value field shows an example of that parameter's format as placeholder text. **Add** places the name and the typed value on the form. Each added row shows the parameter name, FHIR search type, documentation when the server sent it, a text input, and a remove control. There is no instructional hint under the dropdown.
 
 Acceptance:
 
@@ -74,11 +74,11 @@ Acceptance:
 - `_id` is the logical resource id from the FHIR search specification (`Patient?_id=23`). Its placeholder is `23`. It does not use the token form `system|code`, because that specification says `_id` has no system.
 - There is no parameter filter box.
 - Changing resource clears added parameters, their values, extra rows, and the previous result.
-- `_count` sits beside **Add custom parameter** (default 20) and is sent on the request, including an operation URL, when it is at least 1. It is not duplicated in the parameter list. Enter in the value field adds the parameter instead of running the query. The number of returned resources follows `_count`.
+- `_count` sits in the Search section with the resource and search parameters (default 20) and is sent on the request, including an operation URL, when it is at least 1. It is not duplicated in the parameter list. Enter in the value field adds the parameter instead of running the query. The number of returned resources follows `_count`.
 
 ### R9. Supported operations
 
-The search section has an operation dropdown beside the resource dropdown. The default choice is **Search**, which keeps the request as a resource search. The other choices come from the capability statement.
+Operations and custom parameters sit in their own section, separate from the resource and search-parameter section. The operation dropdown's default choice is **Search**, which keeps the request as a resource search. The other choices come from the capability statement.
 
 Acceptance:
 
@@ -93,7 +93,7 @@ Acceptance:
 
 ### R4. Additional parameters
 
-The user can add one or more custom name/value rows, including modifiers the capability statement did not list (`name:exact`, `_sort`, `_include`, and so on). Advertised parameters are added from the dropdown in R3. Custom rows are for names that dropdown does not offer.
+The Operations section can add one or more custom name/value rows, including modifiers the capability statement did not list (`name:exact`, `_sort`, `_include`, `_revinclude`, and so on). Advertised parameters are added from the dropdown in the Search section. Custom rows are for names that dropdown does not offer.
 
 Acceptance:
 
@@ -177,7 +177,7 @@ Rules:
 
 ## UI
 
-The server and search inputs sit in a band on the left. An arrow control collapses and expands that band: it points left to collapse and right to expand. Collapsing it leaves the query and results using the width. The query and results stay in the main column. Inside the band, the search section holds the resource dropdown, the operation dropdown, and the parameter controls. Controls are normal form fields (dropdowns, text inputs, buttons). The resource list is a single dropdown. Search parameters are chosen from a dropdown; the value is typed in the field beside it, then placed on the form with Add. The query and JSON use a monospace face. The readable result is a stack of cards. A theme control in the header switches light and dark.
+The server and search inputs sit in a band on the left. An arrow control collapses and expands that band: it points left to collapse and right to expand. Collapsing it leaves the query and results using the width. The query and results stay in the main column. Inside the band, Server, Search, and Operations are separate sections. Search holds the resource dropdown, the search-parameter dropdown, the value field and Add button, and `_count`. Operations holds the operation dropdown and custom parameters. Controls are normal form fields (dropdowns, text inputs, buttons). The resource list is a single dropdown. Search parameters are chosen from a dropdown; the value is typed in the field beside it, then placed on the form with Add. The query and JSON use a monospace face. The readable result is a stack of cards. A theme control in the header switches light and dark.
 
 The interface should stay usable on a narrow viewport: the input band stacks above the results, parameter rows stack, and the query wraps.
 
@@ -204,3 +204,6 @@ The interface should stay usable on a narrow viewport: the input band stacks abo
 | 2026-12-17 | The base-URL hint and the connected-server status line are removed (R2). |
 | 2026-12-17 | The input band uses a left/right arrow instead of Collapse and Expand labels. |
 | 2026-12-17 | `_count` is sent on operation requests as well as searches. Operation hints and the advertised-parameter count are removed. |
+| 2026-12-17 | The parameter value field and Add button appear only after a search parameter is selected (R3). |
+| 2026-12-17 | The instructional hint under the search-parameter dropdown is removed (R3). |
+| 2026-12-17 | Search holds the resource, search parameters, Add, and `_count`. Operations and custom parameters are a separate section (R3, R4, R9). |

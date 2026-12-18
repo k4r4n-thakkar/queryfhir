@@ -384,6 +384,30 @@ input::placeholder { color: var(--muted); opacity: 0.72; }
   margin-top: 12px;
 }
 
+.search-parameters .count-field {
+  margin-top: 14px;
+}
+
+.custom-parameters {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.group-label {
+  margin: 0 0 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.custom-parameters .add-param {
+  margin-top: 0;
+}
+
+.custom-parameters .extra-list + .add-param {
+  margin-top: 12px;
+}
+
 .add-row {
   display: grid;
   grid-template-columns: minmax(160px, 0.9fr) minmax(180px, 1.2fr) auto;

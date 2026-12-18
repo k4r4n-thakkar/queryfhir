@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { CustomParameters } from './components/CustomParameters'
 import { ParameterEditor } from './components/ParameterEditor'
 import { ResultsView } from './components/ResultsView'
 import { parseCapability } from './fhir/capability'
@@ -285,46 +286,22 @@ export default function App() {
           <div className="panel-head">
             <h2 id="search-heading">Search</h2>
           </div>
-          <div className="choice-grid">
-            <label className="field">
-              <span>Supported resource</span>
-              <select
-                value={resourceType}
-                disabled={!summary}
-                onChange={(event) => chooseResource(event.target.value)}
-              >
-                <option value="">Select a resource</option>
-                {(summary?.resources ?? []).map((resource) => (
-                  <option key={resource.type} value={resource.type}>
-                    {resource.type}
-                    {resource.canSearch ? '' : ' (search not listed)'}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span>Supported operation</span>
-              <select
-                value={selectedOperation ? operationKey : ''}
-                disabled={!summary}
-                onChange={(event) => {
-                  setOperationKey(event.target.value)
-                  setResultBody(null)
-                  setResultError(null)
-                  setPageUrl(null)
-                  setLastRunUrl(null)
-                }}
-              >
-                <option value="">Search</option>
-                {operationChoices.map((operation) => (
-                  <option key={operation.key} value={operation.key}>
-                    ${operation.name}
-                    {operation.level === 'system' ? ' (system)' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <label className="field">
+            <span>Supported resource</span>
+            <select
+              value={resourceType}
+              disabled={!summary}
+              onChange={(event) => chooseResource(event.target.value)}
+            >
+              <option value="">Select a resource</option>
+              {(summary?.resources ?? []).map((resource) => (
+                <option key={resource.type} value={resource.type}>
+                  {resource.type}
+                  {resource.canSearch ? '' : ' (search not listed)'}
+                </option>
+              ))}
+            </select>
+          </label>
           {selected?.documentation ? <p className="hint">{selected.documentation}</p> : null}
           {selected && !selected.canSearch && !selectedOperation ? (
             <p className="hint">This resource does not list a search interaction. You can still try the query.</p>
@@ -336,22 +313,70 @@ export default function App() {
                 key={selected.type}
                 searchParams={selected.searchParams}
                 values={values}
-                extras={extras}
-                count={count}
                 onValue={(name, value) => setValues((current) => ({ ...current, [name]: value }))}
-                onExtra={(id, patch) =>
-                  setExtras((current) => current.map((extra) => (extra.id === id ? { ...extra, ...patch } : extra)))
-                }
-                onAddExtra={() =>
-                  setExtras((current) => [...current, { id: crypto.randomUUID(), name: '', value: '' }])
-                }
-                onRemoveExtra={(id) => setExtras((current) => current.filter((extra) => extra.id !== id))}
-                onCount={setCount}
               />
-            ) : (
+            ) : summary ? (
               <p className="quiet">Choose a resource to see its search parameters.</p>
-            )}
+            ) : null}
+            {summary ? (
+              <label className="field count-field">
+                <span>_count</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={1000}
+                  value={count}
+                  onChange={(event) => {
+                    const next = Number(event.target.value)
+                    if (!Number.isFinite(next)) return
+                    setCount(Math.min(1000, Math.max(1, Math.floor(next))))
+                  }}
+                />
+              </label>
+            ) : null}
           </div>
+        </section>
+
+        <section className="panel" aria-labelledby="operations-heading">
+          <div className="panel-head">
+            <h2 id="operations-heading">Operations</h2>
+          </div>
+          <label className="field">
+            <span>Supported operation</span>
+            <select
+              value={selectedOperation ? operationKey : ''}
+              disabled={!summary}
+              onChange={(event) => {
+                setOperationKey(event.target.value)
+                setResultBody(null)
+                setResultError(null)
+                setPageUrl(null)
+                setLastRunUrl(null)
+              }}
+            >
+              <option value="">Search</option>
+              {operationChoices.map((operation) => (
+                <option key={operation.key} value={operation.key}>
+                  ${operation.name}
+                  {operation.level === 'system' ? ' (system)' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {summary ? (
+            <CustomParameters
+              extras={extras}
+              onExtra={(id, patch) =>
+                setExtras((current) => current.map((extra) => (extra.id === id ? { ...extra, ...patch } : extra)))
+              }
+              onAddExtra={() =>
+                setExtras((current) => [...current, { id: crypto.randomUUID(), name: '', value: '' }])
+              }
+              onRemoveExtra={(id) => setExtras((current) => current.filter((extra) => extra.id !== id))}
+            />
+          ) : !connecting ? (
+            <p className="quiet">Connect to a server to add an operation or a custom parameter.</p>
+          ) : null}
         </section>
           </div>
         </aside>
