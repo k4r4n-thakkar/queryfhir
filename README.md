@@ -1,6 +1,6 @@
 # queryfhir
 
-Build a FHIR search in the browser: pick a test server or your own base URL, load its capability statement, fill in search parameters, and read the results as cards or JSON.
+Build a FHIR search in the browser: pick a test server or your own base URL, load its capability statement, add search parameters from a dropdown, and read the results as cards or JSON. A header control switches light and dark and remembers the choice.
 
 Requirements live in [docs/SPEC.md](docs/SPEC.md). Update that document when behavior changes.
 

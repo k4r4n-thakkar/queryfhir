@@ -558,7 +558,10 @@ export function presentResponse(body: unknown): ReadablePage {
   }
 }
 
-export function placeholderFor(type: string): string {
+export function placeholderFor(type: string, name = ''): string {
+  // FHIR R4 search: _id is the logical resource id (Patient?_id=23). It is typed as token,
+  // but there is no system|code form.
+  if (name === '_id') return '23'
   switch (type) {
     case 'date':
       return 'ge2020-01-01'

@@ -6,6 +6,7 @@ import { fetchFhir } from './fhir/client'
 import { CUSTOM_SERVER_ID, LAST_BASE_STORAGE_KEY, PRESET_SERVERS, presetForUrl } from './fhir/presets'
 import type { ExtraParam, ServerSummary } from './fhir/types'
 import { buildSearchUrl, normalizeBase } from './fhir/url'
+import { applyTheme, readTheme, type Theme } from './theme'
 
 function errorBody(error: unknown): unknown {
   if (typeof error === 'object' && error !== null && 'body' in error) {
@@ -22,7 +23,6 @@ export default function App() {
   const [connecting, setConnecting] = useState(false)
   const [connectError, setConnectError] = useState<string | null>(null)
 
-  const [resourceFilter, setResourceFilter] = useState('')
   const [resourceType, setResourceType] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [extras, setExtras] = useState<ExtraParam[]>([])
@@ -34,6 +34,7 @@ export default function App() {
   const [pageUrl, setPageUrl] = useState<string | null>(null)
   const [lastRunUrl, setLastRunUrl] = useState<string | null>(null)
   const [copiedQuery, setCopiedQuery] = useState(false)
+  const [theme, setTheme] = useState<Theme>(() => readTheme())
 
   const connectSeq = useRef(0)
   const runSeq = useRef(0)
@@ -85,7 +86,6 @@ export default function App() {
       setPresetId(presetForUrl(base))
       window.localStorage.setItem(LAST_BASE_STORAGE_KEY, base)
       setResourceType('')
-      setResourceFilter('')
       setValues({})
       setExtras([])
       setResultBody(null)
@@ -160,13 +160,6 @@ export default function App() {
     }
   }
 
-  const needle = resourceFilter.trim().toLowerCase()
-  const resourceOptions = (summary?.resources ?? []).filter((resource) => {
-    if (!needle) return true
-    if (resource.type === resourceType) return true
-    return resource.type.toLowerCase().includes(needle)
-  })
-
   const serverStatus = connecting
     ? 'Loading capability statement…'
     : summary && connectedBase
@@ -180,10 +173,24 @@ export default function App() {
   return (
     <div className="page">
       <header className="masthead">
-        <p className="eyebrow">FHIR search</p>
+        <div className="masthead-top">
+          <p className="eyebrow">FHIR search</p>
+          <button
+            type="button"
+            className="ghost theme-toggle"
+            aria-pressed={theme === 'dark'}
+            onClick={() => {
+              const next: Theme = theme === 'dark' ? 'light' : 'dark'
+              setTheme(next)
+              applyTheme(next)
+            }}
+          >
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </button>
+        </div>
         <h1>Query FHIR</h1>
         <p className="lede">
-          Pick a server, choose a resource, fill in search parameters, and read the response as cards or raw JSON.
+          Pick a server, choose a resource, add search parameters, and read the response as cards or raw JSON.
         </p>
       </header>
 
@@ -244,47 +251,9 @@ export default function App() {
           {baseDirty ? <p className="hint">This URL is not the connected server yet. Connect to load it.</p> : null}
         </section>
 
-        <section className="panel" aria-labelledby="resource-heading">
+        <section className="panel" aria-labelledby="search-heading">
           <div className="panel-head">
-            <h2 id="resource-heading">Resource</h2>
-          </div>
-          <div className="server-grid">
-            <label className="field">
-              <span>Filter</span>
-              <input
-                value={resourceFilter}
-                placeholder="Patient, Observation…"
-                disabled={!summary}
-                onChange={(event) => setResourceFilter(event.target.value)}
-              />
-            </label>
-            <label className="field grow">
-              <span>Supported resource</span>
-              <select
-                value={resourceType}
-                disabled={!summary}
-                onChange={(event) => chooseResource(event.target.value)}
-              >
-                <option value="">Select a resource</option>
-                {resourceOptions.map((resource) => (
-                  <option key={resource.type} value={resource.type}>
-                    {resource.type}
-                    {resource.canSearch ? '' : ' (search not listed)'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {selected?.documentation ? <p className="hint">{selected.documentation}</p> : null}
-          {selected && !selected.canSearch ? (
-            <p className="hint">This resource does not list a search interaction. You can still try the query.</p>
-          ) : null}
-          {!summary && !connecting ? <p className="quiet">Connect to a server to see the resource types it supports.</p> : null}
-        </section>
-
-        <section className="panel" aria-labelledby="parameters-heading">
-          <div className="panel-head">
-            <h2 id="parameters-heading">Parameters</h2>
+            <h2 id="search-heading">Search</h2>
             {selected ? (
               <p className="quiet tight">
                 {selected.searchParams.length} advertised
@@ -292,26 +261,49 @@ export default function App() {
               </p>
             ) : null}
           </div>
-          {selected ? (
-            <ParameterEditor
-              key={selected.type}
-              searchParams={selected.searchParams}
-              values={values}
-              extras={extras}
-              count={count}
-              onValue={(name, value) => setValues((current) => ({ ...current, [name]: value }))}
-              onExtra={(id, patch) =>
-                setExtras((current) => current.map((extra) => (extra.id === id ? { ...extra, ...patch } : extra)))
-              }
-              onAddExtra={() =>
-                setExtras((current) => [...current, { id: crypto.randomUUID(), name: '', value: '' }])
-              }
-              onRemoveExtra={(id) => setExtras((current) => current.filter((extra) => extra.id !== id))}
-              onCount={setCount}
-            />
-          ) : (
-            <p className="quiet">Choose a resource to see its search parameters.</p>
-          )}
+          <label className="field">
+            <span>Supported resource</span>
+            <select
+              value={resourceType}
+              disabled={!summary}
+              onChange={(event) => chooseResource(event.target.value)}
+            >
+              <option value="">Select a resource</option>
+              {(summary?.resources ?? []).map((resource) => (
+                <option key={resource.type} value={resource.type}>
+                  {resource.type}
+                  {resource.canSearch ? '' : ' (search not listed)'}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selected?.documentation ? <p className="hint">{selected.documentation}</p> : null}
+          {selected && !selected.canSearch ? (
+            <p className="hint">This resource does not list a search interaction. You can still try the query.</p>
+          ) : null}
+          {!summary && !connecting ? <p className="quiet">Connect to a server to see the resource types it supports.</p> : null}
+          <div className="search-parameters">
+            {selected ? (
+              <ParameterEditor
+                key={selected.type}
+                searchParams={selected.searchParams}
+                values={values}
+                extras={extras}
+                count={count}
+                onValue={(name, value) => setValues((current) => ({ ...current, [name]: value }))}
+                onExtra={(id, patch) =>
+                  setExtras((current) => current.map((extra) => (extra.id === id ? { ...extra, ...patch } : extra)))
+                }
+                onAddExtra={() =>
+                  setExtras((current) => [...current, { id: crypto.randomUUID(), name: '', value: '' }])
+                }
+                onRemoveExtra={(id) => setExtras((current) => current.filter((extra) => extra.id !== id))}
+                onCount={setCount}
+              />
+            ) : (
+              <p className="quiet">Choose a resource to see its search parameters.</p>
+            )}
+          </div>
         </section>
 
         <section className="panel" aria-labelledby="query-heading">

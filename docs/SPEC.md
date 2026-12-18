@@ -56,27 +56,28 @@ After a successful connect, the app requests `GET {base}/metadata` with `Accept:
 
 Acceptance:
 
-- The dropdown lists resource types in alphabetical order.
-- A filter box narrows the dropdown by type name. The current selection stays available.
+- The dropdown lists resource types in alphabetical order. There is no separate filter box.
 - The status line shows FHIR version, software name when present, and how many resource types were found.
 - A response that is not a CapabilityStatement or Conformance is an error.
 - Resources that do not advertise `search-type` stay in the list. The form tells the user search may be unsupported. Run is still allowed, because some servers search without listing the interaction.
 
 ### R3. Search parameters
 
-When a resource is selected, the app lists that resource's `searchParam` entries (deduped by name, sorted by name). Each row shows the parameter name, FHIR search type, documentation when the server sent it, and a text input.
+When a resource is selected, that resource's `searchParam` entries (deduped by name, sorted by name) go in a dropdown. The dropdown shows the parameter name only. On the same line: the dropdown, a value field, and **Add**. Choosing a parameter enables the value field and shows an example of that parameter's format as placeholder text. **Add** places the name and the typed value on the form. Each added row shows the parameter name, FHIR search type, documentation when the server sent it, a text input, and a remove control. The user repeats the line to include more than one parameter.
 
 Acceptance:
 
+- A parameter already on the form is omitted from the dropdown until it is removed.
 - Empty inputs are left out of the query.
-- Placeholders hint at the shape of the value for common types (date, token, reference, quantity, number, string, uri).
-- A filter box narrows the list by name or documentation.
-- Changing resource clears parameter values and the previous result.
-- `_count` is a separate control (default 20) and is always sent when it is at least 1. It is not duplicated in the parameter list.
+- The value field's placeholder hints at the shape of the value for common types (date, token, reference, quantity, number, string, uri). The same hint is on the added row.
+- `_id` is the logical resource id from the FHIR search specification (`Patient?_id=23`). Its placeholder is `23`. It does not use the token form `system|code`, because that specification says `_id` has no system.
+- There is no parameter filter box.
+- Changing resource clears added parameters, their values, extra rows, and the previous result.
+- `_count` sits beside **Add custom parameter** (default 20) and is always sent when it is at least 1. It is not duplicated in the parameter list. Enter in the value field adds the parameter instead of running the query.
 
 ### R4. Additional parameters
 
-The user can add one or more extra name/value rows, including modifiers the capability statement did not list (`name:exact`, `_sort`, `_include`, and so on).
+The user can add one or more custom name/value rows, including modifiers the capability statement did not list (`name:exact`, `_sort`, `_include`, and so on). Advertised parameters are added from the dropdown in R3. Custom rows are for names that dropdown does not offer.
 
 Acceptance:
 
@@ -114,6 +115,10 @@ Acceptance:
 ### R7. JSON tab
 
 Results have two tabs: a human-readable view and the response body as pretty-printed JSON (or raw text if the body was not JSON). The user can copy the JSON.
+
+### R8. Theme
+
+The page opens in dark mode. The user can switch to light mode. That choice is stored in local storage and restored on the next visit. Dark stays the default until the user chooses light.
 
 ## Human-readable field rules
 
@@ -156,7 +161,7 @@ Rules:
 
 ## UI
 
-Single scrolling page, in this order: server, resource, parameters, query, results. Controls are normal form fields (dropdowns, text inputs, buttons). The query and JSON use a monospace face. The readable result is a stack of cards.
+Single scrolling page, in this order: server, search, query, results. The search section holds the resource dropdown and the parameter controls in one panel. Controls are normal form fields (dropdowns, text inputs, buttons). The resource list is a single dropdown. Search parameters are chosen from a dropdown; the value is typed in the field beside it, then placed on the form with Add. The query and JSON use a monospace face. The readable result is a stack of cards. A theme control in the header switches light and dark.
 
 The interface should stay usable on a narrow viewport: panels stack, parameter rows stack, and the query wraps.
 
@@ -171,3 +176,7 @@ The interface should stay usable on a narrow viewport: panels stack, parameter r
 | Date | Change |
 | --- | --- |
 | 2026-12-17 | Initial requirements (R1–R7) and first implementation of the UI, proxy, and readable/JSON results. |
+| 2026-12-17 | Search parameters are chosen from a dropdown and added with an Add button (R3, R4). Dark mode is a persisted choice (R8). |
+| 2026-12-17 | Resource and parameter filter boxes are removed. The parameter value, with an example placeholder, sits on the same line as the dropdown and Add. Dropdown options show the parameter name only (R2, R3). |
+| 2026-12-17 | Dark mode is the default; light mode is an explicit choice (R8). `_id` uses the logical id example `23` (R3). `_count` sits beside Add custom parameter. |
+| 2026-12-17 | The resource dropdown and parameter controls share one Search section. |
