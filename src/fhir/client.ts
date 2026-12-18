@@ -21,7 +21,15 @@ export function outcomeMessage(body: unknown): string | null {
 }
 
 export async function fetchFhir(targetUrl: string, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch(`/api/fhir?url=${encodeURIComponent(targetUrl)}`, { signal })
+  const endpoint = import.meta.env.DEV
+    ? `/api/fhir?url=${encodeURIComponent(targetUrl)}`
+    : targetUrl
+  const response = await fetch(endpoint, {
+    signal,
+    headers: import.meta.env.DEV
+      ? undefined
+      : { Accept: 'application/fhir+json, application/json;q=0.9' },
+  })
   const text = await response.text()
 
   let body: unknown = text

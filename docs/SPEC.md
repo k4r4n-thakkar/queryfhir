@@ -98,7 +98,7 @@ Acceptance:
 
 ### R6. Run and human-readable results
 
-Running the query sends GET through the app's same-origin proxy (so browser CORS does not block public servers). The readable view turns the body into cards.
+During local development and preview, running the query sends GET through the app's same-origin proxy (so browser CORS does not block public servers). The published GitHub Pages build requests the FHIR URL directly. The readable view turns the body into cards.
 
 Acceptance:
 
@@ -140,7 +140,7 @@ Generic filler skips `resourceType`, `id`, `meta`, `text`, `extension`, `modifie
 
 ## Proxy
 
-The browser calls `GET /api/fhir?url={absolute fhir url}`. The dev and preview servers fetch that URL and return the upstream status and body.
+In development and preview, the browser calls `GET /api/fhir?url={absolute fhir url}`. The dev and preview servers fetch that URL and return the upstream status and body. The GitHub Pages build does not have this proxy. It sends the same GET straight to the FHIR server, which succeeds only when that server allows the browser origin.
 
 Rules:
 
@@ -169,7 +169,8 @@ The interface should stay usable on a narrow viewport: panels stack, parameter r
 
 - Vite + React + TypeScript.
 - No FHIR SDK. Capability parsing and card summaries are local functions so the mapping stays obvious.
-- All FHIR traffic goes through the Vite proxy plugin in `vite.config.ts` (`configureServer` and `configurePreviewServer`).
+- Local FHIR traffic goes through the Vite proxy plugin in `vite.config.ts` (`configureServer` and `configurePreviewServer`). Production fetches the FHIR URL from the browser.
+- The published site is `https://k4r4n-thakkar.github.io/queryfhir/`. Vite `base` is `/queryfhir/`. Pushing `main` runs `.github/workflows/pages.yml`, which builds `dist/` and deploys it with GitHub Pages. Pages must use the GitHub Actions source, not the branch root.
 
 ## Revision history
 
@@ -180,3 +181,4 @@ The interface should stay usable on a narrow viewport: panels stack, parameter r
 | 2026-12-17 | Resource and parameter filter boxes are removed. The parameter value, with an example placeholder, sits on the same line as the dropdown and Add. Dropdown options show the parameter name only (R2, R3). |
 | 2026-12-17 | Dark mode is the default; light mode is an explicit choice (R8). `_id` uses the logical id example `23` (R3). `_count` sits beside Add custom parameter. |
 | 2026-12-17 | The resource dropdown and parameter controls share one Search section. |
+| 2026-12-17 | GitHub Pages publishes the Vite build from `main` at `/queryfhir/`. Production requests the FHIR server directly; the proxy stays local. |

@@ -95,6 +95,7 @@ function fhirProxy(): Plugin {
 }
 
 export default defineConfig({
+  base: '/queryfhir/',
   plugins: [react(), fhirProxy()],
   server: {
     port: 5173,

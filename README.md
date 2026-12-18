@@ -15,6 +15,10 @@ Open the printed local URL. The dev server proxies FHIR requests through `/api/f
 
 The proxy is for local use. Do not put it on the public internet without an allowlist.
 
+## GitHub Pages
+
+The public site is [https://k4r4n-thakkar.github.io/queryfhir/](https://k4r4n-thakkar.github.io/queryfhir/). Pushing `main` builds `dist/` and deploys it. In that build the browser calls the FHIR server directly, so the server must allow cross-origin requests. The repository Pages setting must be **GitHub Actions**, not the branch root.
+
 ## Preset servers
 
 - HAPI FHIR R4: `https://hapi.fhir.org/baseR4`
