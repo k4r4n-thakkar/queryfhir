@@ -26,6 +26,7 @@ Let someone who knows a little FHIR, but does not want to hand-write URLs, do al
 - **Base URL.** The FHIR server root that serves `/metadata`. Example: `https://hapi.fhir.org/baseR4`. The site root `https://hapi.fhir.org/` is not a base URL.
 - **Capability statement.** The `CapabilityStatement` (or legacy `Conformance`) returned by `GET {base}/metadata`.
 - **Search parameter.** A named parameter from `CapabilityStatement.rest.resource.searchParam`, or an extra name/value pair the user adds.
+- **Operation.** A named FHIR operation from `CapabilityStatement.rest.operation` (system) or `CapabilityStatement.rest.resource.operation` (type). The invocation name is `$` plus `operation.name`.
 
 ## Functional requirements
 
@@ -57,7 +58,7 @@ After a successful connect, the app requests `GET {base}/metadata` with `Accept:
 Acceptance:
 
 - The dropdown lists resource types in alphabetical order. There is no separate filter box.
-- The status line shows FHIR version, software name when present, and how many resource types were found.
+- A successful connect does not show the server software, FHIR version, resource count, or a note about the base URL.
 - A response that is not a CapabilityStatement or Conformance is an error.
 - Resources that do not advertise `search-type` stay in the list. The form tells the user search may be unsupported. Run is still allowed, because some servers search without listing the interaction.
 
@@ -73,7 +74,22 @@ Acceptance:
 - `_id` is the logical resource id from the FHIR search specification (`Patient?_id=23`). Its placeholder is `23`. It does not use the token form `system|code`, because that specification says `_id` has no system.
 - There is no parameter filter box.
 - Changing resource clears added parameters, their values, extra rows, and the previous result.
-- `_count` sits beside **Add custom parameter** (default 20) and is always sent when it is at least 1. It is not duplicated in the parameter list. Enter in the value field adds the parameter instead of running the query.
+- `_count` sits beside **Add custom parameter** (default 20) and is sent on the request, including an operation URL, when it is at least 1. It is not duplicated in the parameter list. Enter in the value field adds the parameter instead of running the query. The number of returned resources follows `_count`.
+
+### R9. Supported operations
+
+The search section has an operation dropdown beside the resource dropdown. The default choice is **Search**, which keeps the request as a resource search. The other choices come from the capability statement.
+
+Acceptance:
+
+- With a resource selected, the dropdown lists that resource's operations, then system operations. System operations are labeled `(system)`.
+- Names are shown with a leading `$` and sorted within each group. Duplicate names at the same level are omitted.
+- A type operation requests `GET {base}/{Resource}/$name`. The `$` is written literally, not as `%24`.
+- When that request also has a single logical `_id`, the id goes in the path: `GET {base}/{Resource}/{id}/$name`. It is not repeated as `?_id=`. Example: `GET https://hapi.fhir.org/baseR4/Patient/24/$everything`.
+- A system operation requests `GET {base}/$name` and does not require a resource.
+- Other filled parameter values are still sent on the query string. `_count` is sent as well.
+- Changing resource clears a type operation the new resource does not list. A system operation stays selected.
+- The query panel updates as the operation changes. Operation documentation and explanatory hints are not shown.
 
 ### R4. Additional parameters
 
@@ -161,9 +177,9 @@ Rules:
 
 ## UI
 
-Single scrolling page, in this order: server, search, query, results. The search section holds the resource dropdown and the parameter controls in one panel. Controls are normal form fields (dropdowns, text inputs, buttons). The resource list is a single dropdown. Search parameters are chosen from a dropdown; the value is typed in the field beside it, then placed on the form with Add. The query and JSON use a monospace face. The readable result is a stack of cards. A theme control in the header switches light and dark.
+The server and search inputs sit in a band on the left. An arrow control collapses and expands that band: it points left to collapse and right to expand. Collapsing it leaves the query and results using the width. The query and results stay in the main column. Inside the band, the search section holds the resource dropdown, the operation dropdown, and the parameter controls. Controls are normal form fields (dropdowns, text inputs, buttons). The resource list is a single dropdown. Search parameters are chosen from a dropdown; the value is typed in the field beside it, then placed on the form with Add. The query and JSON use a monospace face. The readable result is a stack of cards. A theme control in the header switches light and dark.
 
-The interface should stay usable on a narrow viewport: panels stack, parameter rows stack, and the query wraps.
+The interface should stay usable on a narrow viewport: the input band stacks above the results, parameter rows stack, and the query wraps.
 
 ## Technical notes
 
@@ -182,3 +198,9 @@ The interface should stay usable on a narrow viewport: panels stack, parameter r
 | 2026-12-17 | Dark mode is the default; light mode is an explicit choice (R8). `_id` uses the logical id example `23` (R3). `_count` sits beside Add custom parameter. |
 | 2026-12-17 | The resource dropdown and parameter controls share one Search section. |
 | 2026-12-17 | GitHub Pages publishes the Vite build from `main` at `/queryfhir/`. Production requests the FHIR server directly; the proxy stays local. |
+| 2026-12-17 | The search section lists supported FHIR operations. Search stays the default; choosing an operation calls `$name` (R9). |
+| 2026-12-17 | Operation URLs keep a literal `$`. A single `_id` is the instance id in the path (`Patient/24/$everything`), not a query parameter (R9). |
+| 2026-12-17 | Server and search inputs sit in a collapsible band on the left. Query and results stay in the main column. |
+| 2026-12-17 | The base-URL hint and the connected-server status line are removed (R2). |
+| 2026-12-17 | The input band uses a left/right arrow instead of Collapse and Expand labels. |
+| 2026-12-17 | `_count` is sent on operation requests as well as searches. Operation hints and the advertised-parameter count are removed. |

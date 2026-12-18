@@ -70,9 +70,74 @@ code {
 }
 
 .page {
-  width: min(980px, calc(100% - 32px));
+  width: min(1240px, calc(100% - 32px));
   margin: 0 auto;
   padding: 40px 0 72px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.workspace.inputs-collapsed {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+
+.input-band {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 14px 14px 8px;
+}
+
+.input-band .panel {
+  margin-top: 12px;
+  box-shadow: none;
+}
+
+.input-band .panel:first-child { margin-top: 4px; }
+
+.band-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.band-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+.band-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+.inputs-collapsed .band-head {
+  justify-content: center;
+}
+
+.input-band .server-grid,
+.input-band .choice-grid,
+.input-band .add-row,
+.input-band .split-head,
+.input-band .param,
+.input-band .added-param,
+.input-band .extra-param {
+  grid-template-columns: 1fr;
 }
 
 .masthead { margin-bottom: 28px; }
@@ -149,6 +214,13 @@ h3 {
   font-weight: 600;
   letter-spacing: -0.02em;
   line-height: 1.15;
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: end;
 }
 
 .server-grid,
@@ -431,8 +503,16 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .count-field { width: 120px; }
 
 @media (max-width: 760px) {
-  .page { width: min(100% - 24px, 980px); padding-top: 24px; }
-  .server-grid, .split-head, .param, .added-param, .extra-param, .field-row, .results-meta {
+  .page { width: min(100% - 24px, 1240px); padding-top: 24px; }
+  .workspace,
+  .workspace.inputs-collapsed {
+    grid-template-columns: 1fr;
+  }
+  .input-band {
+    position: static;
+    max-height: none;
+  }
+  .choice-grid, .server-grid, .split-head, .param, .added-param, .extra-param, .field-row, .results-meta {
     grid-template-columns: 1fr;
   }
   .add-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }

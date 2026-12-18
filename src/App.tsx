@@ -4,7 +4,7 @@ import { ResultsView } from './components/ResultsView'
 import { parseCapability } from './fhir/capability'
 import { fetchFhir } from './fhir/client'
 import { CUSTOM_SERVER_ID, LAST_BASE_STORAGE_KEY, PRESET_SERVERS, presetForUrl } from './fhir/presets'
-import type { ExtraParam, ServerSummary } from './fhir/types'
+import type { ExtraParam, FhirOperation, ServerSummary } from './fhir/types'
 import { buildSearchUrl, normalizeBase } from './fhir/url'
 import { applyTheme, readTheme, type Theme } from './theme'
 
@@ -24,6 +24,7 @@ export default function App() {
   const [connectError, setConnectError] = useState<string | null>(null)
 
   const [resourceType, setResourceType] = useState('')
+  const [operationKey, setOperationKey] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [extras, setExtras] = useState<ExtraParam[]>([])
   const [count, setCount] = useState(20)
@@ -35,17 +36,23 @@ export default function App() {
   const [lastRunUrl, setLastRunUrl] = useState<string | null>(null)
   const [copiedQuery, setCopiedQuery] = useState(false)
   const [theme, setTheme] = useState<Theme>(() => readTheme())
+  const [inputsOpen, setInputsOpen] = useState(true)
 
   const connectSeq = useRef(0)
   const runSeq = useRef(0)
   const didBoot = useRef(false)
 
   const selected = summary?.resources.find((resource) => resource.type === resourceType) ?? null
+  const operationChoices = operationOptions(summary, selected?.operations ?? [])
+  const selectedOperation = operationChoices.find((operation) => operation.key === operationKey) ?? null
 
   const queryUrl = useMemo(() => {
-    if (!connectedBase || !resourceType) return ''
-    return buildSearchUrl(connectedBase, resourceType, values, extras, count)
-  }, [connectedBase, resourceType, values, extras, count])
+    if (!connectedBase) return ''
+    const operationName = selectedOperation?.name ?? ''
+    const typeForUrl = selectedOperation?.level === 'system' ? '' : resourceType
+    if (!operationName && !typeForUrl) return ''
+    return buildSearchUrl(connectedBase, typeForUrl, values, extras, count, operationName)
+  }, [connectedBase, resourceType, values, extras, count, selectedOperation])
 
   const baseDirty = connectedBase != null && normalizeOrNull(baseInput) !== connectedBase
   const stale = lastRunUrl != null && queryUrl !== '' && queryUrl !== lastRunUrl
@@ -86,6 +93,7 @@ export default function App() {
       setPresetId(presetForUrl(base))
       window.localStorage.setItem(LAST_BASE_STORAGE_KEY, base)
       setResourceType('')
+      setOperationKey('')
       setValues({})
       setExtras([])
       setResultBody(null)
@@ -113,7 +121,12 @@ export default function App() {
   }
 
   function chooseResource(type: string) {
+    const nextResource = summary?.resources.find((resource) => resource.type === type)
+    const stillValid =
+      operationKey.startsWith('system:') ||
+      (nextResource?.operations.some((operation) => operationKey === `type:${operation.name}`) ?? false)
     setResourceType(type)
+    if (!stillValid) setOperationKey('')
     setValues({})
     setExtras([])
     setResultBody(null)
@@ -160,16 +173,6 @@ export default function App() {
     }
   }
 
-  const serverStatus = connecting
-    ? 'Loading capability statement…'
-    : summary && connectedBase
-      ? [
-          summary.software || summary.implementation || 'FHIR server',
-          `FHIR ${summary.fhirVersion}`,
-          `${summary.resources.length} resource types`,
-        ].join(' · ')
-      : 'Connect to a base URL to load its capability statement.'
-
   return (
     <div className="page">
       <header className="masthead">
@@ -195,12 +198,37 @@ export default function App() {
       </header>
 
       <form
+        className={inputsOpen ? 'workspace' : 'workspace inputs-collapsed'}
         onSubmit={(event) => {
           event.preventDefault()
           if (!queryUrl || running) return
           void runQuery(queryUrl, true)
         }}
       >
+        <aside className="input-band" aria-label="Query inputs">
+          <div className="band-head">
+            {inputsOpen ? <h2>Inputs</h2> : null}
+            <button
+              type="button"
+              className="ghost band-toggle"
+              aria-expanded={inputsOpen}
+              aria-controls="input-fields"
+              aria-label={inputsOpen ? 'Collapse inputs' : 'Expand inputs'}
+              onClick={() => setInputsOpen((open) => !open)}
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path
+                  d={inputsOpen ? 'M12.5 4.5 L7 10 l5.5 5.5' : 'M7.5 4.5 L13 10 l-5.5 5.5'}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </div>
+          <div id="input-fields" hidden={!inputsOpen}>
         <section className="panel" aria-labelledby="server-heading">
           <div className="panel-head">
             <h2 id="server-heading">Server</h2>
@@ -241,44 +269,64 @@ export default function App() {
               {connecting ? 'Connecting…' : 'Connect'}
             </button>
           </div>
-          <p className="hint">
-            Use the base that serves <code>/metadata</code>. The public HAPI site root is not a base URL; the R4 endpoint is{' '}
-            <code>https://hapi.fhir.org/baseR4</code>.
-          </p>
-          <p className={connectError ? 'banner' : 'status-line'} role={connectError ? 'alert' : 'status'}>
-            {connectError ?? serverStatus}
-          </p>
+          {connectError ? (
+            <p className="banner" role="alert">
+              {connectError}
+            </p>
+          ) : connecting ? (
+            <p className="status-line" role="status">
+              Loading capability statement…
+            </p>
+          ) : null}
           {baseDirty ? <p className="hint">This URL is not the connected server yet. Connect to load it.</p> : null}
         </section>
 
         <section className="panel" aria-labelledby="search-heading">
           <div className="panel-head">
             <h2 id="search-heading">Search</h2>
-            {selected ? (
-              <p className="quiet tight">
-                {selected.searchParams.length} advertised
-                {extras.length ? ` · ${extras.length} added` : ''}
-              </p>
-            ) : null}
           </div>
-          <label className="field">
-            <span>Supported resource</span>
-            <select
-              value={resourceType}
-              disabled={!summary}
-              onChange={(event) => chooseResource(event.target.value)}
-            >
-              <option value="">Select a resource</option>
-              {(summary?.resources ?? []).map((resource) => (
-                <option key={resource.type} value={resource.type}>
-                  {resource.type}
-                  {resource.canSearch ? '' : ' (search not listed)'}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="choice-grid">
+            <label className="field">
+              <span>Supported resource</span>
+              <select
+                value={resourceType}
+                disabled={!summary}
+                onChange={(event) => chooseResource(event.target.value)}
+              >
+                <option value="">Select a resource</option>
+                {(summary?.resources ?? []).map((resource) => (
+                  <option key={resource.type} value={resource.type}>
+                    {resource.type}
+                    {resource.canSearch ? '' : ' (search not listed)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Supported operation</span>
+              <select
+                value={selectedOperation ? operationKey : ''}
+                disabled={!summary}
+                onChange={(event) => {
+                  setOperationKey(event.target.value)
+                  setResultBody(null)
+                  setResultError(null)
+                  setPageUrl(null)
+                  setLastRunUrl(null)
+                }}
+              >
+                <option value="">Search</option>
+                {operationChoices.map((operation) => (
+                  <option key={operation.key} value={operation.key}>
+                    ${operation.name}
+                    {operation.level === 'system' ? ' (system)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {selected?.documentation ? <p className="hint">{selected.documentation}</p> : null}
-          {selected && !selected.canSearch ? (
+          {selected && !selected.canSearch && !selectedOperation ? (
             <p className="hint">This resource does not list a search interaction. You can still try the query.</p>
           ) : null}
           {!summary && !connecting ? <p className="quiet">Connect to a server to see the resource types it supports.</p> : null}
@@ -305,7 +353,10 @@ export default function App() {
             )}
           </div>
         </section>
+          </div>
+        </aside>
 
+        <div className="workspace-main">
         <section className="panel" aria-labelledby="query-heading">
           <div className="panel-head">
             <h2 id="query-heading">Query</h2>
@@ -321,17 +372,29 @@ export default function App() {
           {queryUrl ? <pre className="query-block">GET {queryUrl}</pre> : <p className="quiet">The request URL appears here after you connect and choose a resource.</p>}
           {stale ? <p className="hint">The form has changed since the last run.</p> : null}
         </section>
-      </form>
 
-      <ResultsView
-        body={resultBody}
-        error={resultError}
-        running={running}
-        pageUrl={pageUrl}
-        onOpenPage={openPage}
-      />
+        <ResultsView
+          body={resultBody}
+          error={resultError}
+          running={running}
+          pageUrl={pageUrl}
+          onOpenPage={openPage}
+        />
+        </div>
+      </form>
     </div>
   )
+}
+
+function operationOptions(
+  summary: ServerSummary | null,
+  typeOperations: FhirOperation[],
+): Array<FhirOperation & { key: string }> {
+  const system = summary?.systemOperations ?? []
+  return [
+    ...typeOperations.map((operation) => ({ ...operation, key: `type:${operation.name}` })),
+    ...system.map((operation) => ({ ...operation, key: `system:${operation.name}` })),
+  ]
 }
 
 function normalizeOrNull(input: string): string | null {

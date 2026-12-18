@@ -1,4 +1,4 @@
-import type { ResourceCapability, SearchParam, ServerSummary } from './types'
+import type { FhirOperation, ResourceCapability, SearchParam, ServerSummary } from './types'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -6,6 +6,25 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function asString(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined
+}
+
+function readOperations(entries: unknown, level: FhirOperation['level']): FhirOperation[] {
+  if (!Array.isArray(entries)) return []
+  const seen = new Set<string>()
+  const operations: FhirOperation[] = []
+  for (const entry of entries) {
+    if (!isRecord(entry)) continue
+    const name = asString(entry.name)?.replace(/^\$/, '')
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    operations.push({
+      name,
+      level,
+      documentation: asString(entry.documentation),
+    })
+  }
+  operations.sort((a, b) => a.name.localeCompare(b.name))
+  return operations
 }
 
 export function parseCapability(body: unknown): ServerSummary {
@@ -55,6 +74,7 @@ export function parseCapability(body: unknown): ServerSummary {
         type,
         documentation: asString(entry.documentation),
         searchParams,
+        operations: readOperations(entry.operation, 'type'),
         canSearch,
       })
     }
@@ -73,5 +93,6 @@ export function parseCapability(body: unknown): ServerSummary {
     software: [software, softwareVersion].filter(Boolean).join(' ') || undefined,
     implementation,
     resources,
+    systemOperations: readOperations(isRecord(serverRest) ? serverRest.operation : undefined, 'system'),
   }
 }

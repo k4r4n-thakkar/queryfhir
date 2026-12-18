@@ -4,10 +4,17 @@ export type SearchParam = {
   documentation?: string
 }
 
+export type FhirOperation = {
+  name: string
+  level: 'system' | 'type'
+  documentation?: string
+}
+
 export type ResourceCapability = {
   type: string
   documentation?: string
   searchParams: SearchParam[]
+  operations: FhirOperation[]
   canSearch: boolean
 }
 
@@ -16,6 +23,7 @@ export type ServerSummary = {
   software?: string
   implementation?: string
   resources: ResourceCapability[]
+  systemOperations: FhirOperation[]
 }
 
 export type ExtraParam = {
